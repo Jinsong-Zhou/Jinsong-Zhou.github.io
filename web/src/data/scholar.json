@@ -3,11 +3,11 @@
   "profile_url": "https://scholar.google.com/citations?user=9GlGW1MAAAAJ",
   "name": "Jinsong Zhou",
   "affiliation": "HKUST(GZ)",
-  "citedby": 80,
-  "citedby5y": 80,
+  "citedby": 82,
+  "citedby5y": 82,
   "hindex": 4,
   "i10index": 4,
-  "updated": "2026-12-18",
+  "updated": "2026-12-19",
   "publications": [
     {
       "id": "9GlGW1MAAAAJ:9yKSN-GCB0IC",
@@ -53,11 +53,11 @@
     },
     {
       "id": "9GlGW1MAAAAJ:qjMakFHDy7sC",
-      "title": "MemT-1.0: Towards Memory-Native Evolution",
+      "title": "MemT-1.0: Towards memory-native evolution",
       "authors": [],
       "year": 2026,
       "venue": "arXiv preprint arXiv:2610.26825",
-      "citations": 1,
+      "citations": 2,
       "url": "",
       "scholar_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=9GlGW1MAAAAJ&citation_for_view=9GlGW1MAAAAJ:qjMakFHDy7sC",
       "abstract": ""
@@ -112,7 +112,7 @@
       ],
       "year": 2025,
       "venue": "arXiv preprint arXiv:2511.15253",
-      "citations": 10,
+      "citations": 11,
       "url": "https://arxiv.org/abs/2511.15253",
       "scholar_url": "https://scholar.google.com/citations?view_op=view_citation&hl=en&user=9GlGW1MAAAAJ&citation_for_view=9GlGW1MAAAAJ:d1gkVwhDpl0C",
       "abstract": "Effective presentation skills are essential in education, professional communication, and public speaking, yet learners often lack access to high-quality exemplars or personalized coaching. Existing AI tools typically provide isolated functionalities such as speech scoring or script generation without integrating reference modeling and interactive feedback into a cohesive learning experience. We introduce a dual-agent system that supports presentation practice through two complementary roles: the Ideal Presentation Agent and the Coach Agent. The Ideal Presentation Agent converts user-provided slides into model presentation videos by combining slide processing, visual-language analysis, narration script generation, personalized voice synthesis, and synchronized video assembly. The Coach Agent then evaluates user-recorded presentations against these exemplars, conducting multimodal speech analysis and delivering structured feedback in an Observation-Impact-Suggestion (OIS) format. To enhance the authenticity of the learning experience, the Coach Agent incorporates an Audience Agent, which simulates the perspective of a human listener and provides humanized feedback reflecting audience reactions and engagement. Together, these agents form a closed loop of observation, practice, and feedback. Implemented on a robust backend with multi-model integration, voice cloning, and error handling mechanisms, the system demonstrates how AI-driven agents can provide engaging, human-centered, and scalable support for presentation skill development in both educational and professional contexts."
