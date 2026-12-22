@@ -22,9 +22,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -35,9 +35,9 @@ jobs:
         env:
           # Override in Settings -> Secrets and variables -> Actions -> Variables
           GOOGLE_SCHOLAR_ID: ${{ vars.GOOGLE_SCHOLAR_ID || '9GlGW1MAAAAJ' }}
-          # Google Scholar blocks GitHub's IPs; a free ScraperAPI key makes the
-          # sync reliable. Add it in Settings -> Secrets and variables -> Actions.
-          SCRAPERAPI_KEY: ${{ secrets.SCRAPERAPI_KEY }}
+          # Scheduled runs keep existing scholar.json instead of emailing on
+          # transient Google Scholar IP blocks; manual/push runs still fail fast.
+          SCHOLAR_SOFT_FAIL: ${{ github.event_name == 'schedule' && '1' || '0' }}
         run: python google_scholar_crawler/main.py
 
       - name: Commit updated data
