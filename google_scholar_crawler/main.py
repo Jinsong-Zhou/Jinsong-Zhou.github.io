@@ -6,12 +6,14 @@ Scholar. The script exits non-zero on failure so that a broken run never
 overwrites good data.
 """
 
+import inspect
 import json
 import os
 import re
 import sys
 from datetime import datetime, timezone
 
+import requests
 from scholarly import ProxyGenerator, scholarly
 
 SCHOLAR_ID = os.environ.get("GOOGLE_SCHOLAR_ID", "9GlGW1MAAAAJ")
@@ -48,18 +50,96 @@ def year_of(bib: dict):
         return None
 
 
+def _patch_free_proxy() -> None:
+    """Work around free-proxy 1.3.1 breaking on free-proxy-list.net layout changes.
+
+    free-proxy-list.net removed the 'Code' column (keeping 'Country'), causing
+    free-proxy 1.3.1 to raise FreeProxyException('... missing columns: code').
+    scholarly never filters by country_id, so the 'code' column is unused.
+    Also give get_proxy_list a default repeat=False so scholarly's refill call
+    does not raise TypeError when the initial proxy list is exhausted.
+    """
+    try:
+        from fp.fp import FreeProxy
+    except ImportError:
+        return
+
+    required = getattr(FreeProxy, "_REQUIRED_COLUMNS", None)
+    if required and "code" in required:
+        FreeProxy._REQUIRED_COLUMNS = tuple(c for c in required if c != "code")
+
+    orig_get_proxy_list = getattr(FreeProxy, "get_proxy_list", None)
+    if orig_get_proxy_list is not None and not getattr(orig_get_proxy_list, "_patched_default_repeat", False):
+        sig = inspect.signature(orig_get_proxy_list)
+        repeat_param = sig.parameters.get("repeat")
+        if repeat_param is not None and repeat_param.default is inspect.Parameter.empty:
+            def _get_proxy_list(self, repeat=False):
+                return orig_get_proxy_list(self, repeat)
+            _get_proxy_list._patched_default_repeat = True
+            FreeProxy.get_proxy_list = _get_proxy_list
+
+
+def _check_scraperapi_account(api_key: str) -> bool:
+    """Pre-flight ScraperAPI account check so invalid/exhausted keys log clearly."""
+    try:
+        resp = requests.get(
+            "https://api.scraperapi.com/account",
+            params={"api_key": api_key},
+            timeout=15,
+        )
+    except requests.RequestException as exc:
+        print(f"ScraperAPI: account check failed ({exc})", file=sys.stderr)
+        return False
+
+    if resp.status_code != 200:
+        msg = resp.text.strip().splitlines()[0][:120] if resp.text else ""
+        print(
+            f"ScraperAPI: account check returned HTTP {resp.status_code}"
+            + (f" ({msg})" if msg else ""),
+            file=sys.stderr,
+        )
+        return False
+
+    try:
+        info = resp.json()
+    except ValueError:
+        msg = resp.text.strip().splitlines()[0][:120] if resp.text else "empty body"
+        print(f"ScraperAPI: non-JSON account response ({msg})", file=sys.stderr)
+        return False
+
+    if "error" in info:
+        print(f"ScraperAPI: {info['error']}", file=sys.stderr)
+        return False
+
+    try:
+        used = int(info.get("requestCount", 0))
+        limit = int(info.get("requestLimit", 0))
+        if limit and used >= limit:
+            print(f"ScraperAPI: quota exhausted ({used}/{limit})", file=sys.stderr)
+            return False
+    except (TypeError, ValueError):
+        pass
+
+    return True
+
+
 def strategies():
     """Yield (name, setup) pairs; setup() configures scholarly and returns bool."""
 
     def direct():
-        scholarly.use_proxy(None, None)
+        # Pass an unconfigured ProxyGenerator for both primary and secondary slots:
+        # scholarly.use_proxy(None, None) invokes FreeProxies() whenever pg2 is None.
+        pg = ProxyGenerator()
+        scholarly.use_proxy(pg, pg)
         scholarly.set_timeout(20)
-        scholarly.set_retries(3)
+        scholarly.set_retries(2)
         return True
     yield "direct connection", direct
 
     if SCRAPERAPI_KEY:
         def scraperapi():
+            if not _check_scraperapi_account(SCRAPERAPI_KEY):
+                return False
             pg = ProxyGenerator()
             if not pg.ScraperAPI(SCRAPERAPI_KEY):
                 return False
@@ -69,6 +149,7 @@ def strategies():
         yield "ScraperAPI", scraperapi
 
     def free_proxies():
+        _patch_free_proxy()
         pg = ProxyGenerator()
         if not pg.FreeProxies(timeout=2, wait_time=180):
             return False
