@@ -53,7 +53,7 @@ pip install -r google_scholar_crawler/requirements.txt
 python google_scholar_crawler/main.py
 ```
 
-Needs `SCRAPERAPI_KEY` for a reliable fetch from GitHub Actions (Scholar blocks many datacenter IPs).
+No API key is required: the script fetches profile metrics and citations from Google Scholar (direct connection with free-proxy fallback) and enriches missing authors, links, and abstracts via the free arXiv and OpenAlex APIs. On scheduled runs, transient Google Scholar IP blocks keep the existing snapshot instead of failing the workflow.
 
 ## Deploy (GitHub Pages)
 
